@@ -72,6 +72,22 @@ export function getDayStatus(
     return 'WARNING';
 }
 
+export function calculateTotalMinutes(shifts: Shift[]): number {
+    return shifts.reduce((total, shift) => {
+        if (!shift.entryTime || !shift.exitTime) return total;
+        const entry = new Date(shift.entryTime);
+        const exit = new Date(shift.exitTime);
+        const diffMs = exit.getTime() - entry.getTime();
+        return total + Math.max(0, Math.floor(diffMs / (1000 * 60)));
+    }, 0);
+}
+
+export function formatMinutes(minutes: number): string {
+    const hrs = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return `${hrs}h ${mins}m`;
+}
+
 export function getStatusColor(status: DayStatus): string {
     switch (status) {
         case 'PERFECT': return 'var(--status-ok)';

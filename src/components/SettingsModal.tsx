@@ -81,7 +81,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                         <button className="btn-primary" style={{ background: 'var(--text-muted)' }} onClick={onExport}>
                             Exportar Datos (Backup)
                         </button>
-                        <label className="btn-primary" style={{ background: 'var(--color-primary)', textAlign: 'center', cursor: 'pointer' }}>
+                        <label className="btn-primary" style={{ background: 'var(--color-primary)', textAlign: 'center', cursor: 'pointer', color: 'white' }}>
                             Importar Backup
                             <input type="file" accept=".json" hidden onChange={handleFileChange} />
                         </label>

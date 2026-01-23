@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isToday } from 'date-fns';
 import { es } from 'date-fns/locale';
 import type { AttendanceEntry, Settings } from '../types';
-import { getDayStatus, getStatusColor } from '../utils/status';
+import { getDayStatus, getStatusColor, calculateTotalMinutes, formatMinutes } from '../utils/status';
 
 interface CalendarProps {
     entries: Record<string, AttendanceEntry>;
@@ -16,7 +16,18 @@ export const Calendar: React.FC<CalendarProps> = ({ entries, settings, onDayClic
         const start = startOfMonth(today);
         const end = endOfMonth(today);
         return eachDayOfInterval({ start, end });
-    }, []);
+    }, [today]);
+
+    const monthlyTotalMinutes = useMemo(() => {
+        return Object.entries(entries).reduce((total, [dateStr, entry]) => {
+            const date = new Date(dateStr + 'T00:00:00');
+            // Only sum if it's the current month
+            if (date.getMonth() === today.getMonth() && date.getFullYear() === today.getFullYear()) {
+                return total + calculateTotalMinutes(entry.shifts);
+            }
+            return total;
+        }, 0);
+    }, [entries, today]);
 
     const weekDays = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
 
@@ -26,8 +37,11 @@ export const Calendar: React.FC<CalendarProps> = ({ entries, settings, onDayClic
 
     return (
         <div className="card">
-            <h3 className="title" style={{ fontSize: '1.2rem', marginBottom: '1rem', textTransform: 'capitalize' }}>
-                {format(today, 'MMMM yyyy', { locale: es })}
+            <h3 className="title" style={{ fontSize: '1.2rem', marginBottom: '1rem', textTransform: 'capitalize', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span>{format(today, 'MMMM yyyy', { locale: es })}</span>
+                <span style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+                    Total mes: {formatMinutes(monthlyTotalMinutes)}
+                </span>
             </h3>
 
             <div className="calendar-grid">
@@ -50,25 +64,34 @@ export const Calendar: React.FC<CalendarProps> = ({ entries, settings, onDayClic
                                 flexDirection: 'column',
                                 justifyContent: 'flex-start',
                                 gap: '2px',
-                                minHeight: '60px', /* Make cells taller to fit text */
+                                minHeight: '60px',
                                 padding: '4px',
-                                cursor: 'pointer'
+                                cursor: 'pointer',
+                                position: 'relative'
                             }}
                             onClick={() => onDayClick(dateStr)}
                         >
                             <span style={{ fontSize: '0.8rem', fontWeight: 700 }}>{format(day, 'd')}</span>
 
-                            {/* Compact Shift View */}
-                            {entry && entry.shifts && (
-                                <div style={{ fontSize: '0.6rem', display: 'flex', flexDirection: 'column', width: '100%', overflow: 'hidden' }}>
-                                    {entry.shifts.slice(0, 2).map((s) => ( // Show max 2 shifts
-                                        <span key={s.id} style={{ whiteSpace: 'nowrap' }}>
-                                            {format(new Date(s.entryTime), 'HH:mm')}
-                                            {s.exitTime ? ` - ${format(new Date(s.exitTime), 'HH:mm')}` : ' - ...'}
-                                        </span>
-                                    ))}
-                                    {entry.shifts.length > 2 && <span>+ more</span>}
-                                </div>
+                            {entry && entry.shifts && entry.shifts.length > 0 && (
+                                <>
+                                    <div style={{ fontSize: '0.7rem', fontWeight: 600, color: 'var(--text-main)' }}>
+                                        {formatMinutes(calculateTotalMinutes(entry.shifts))}
+                                    </div>
+
+                                    {/* Tooltip on hover */}
+                                    <div className="day-tooltip">
+                                        <div style={{ fontWeight: 700, marginBottom: '4px', borderBottom: '1px solid var(--border-light)', paddingBottom: '2px' }}>
+                                            {format(day, "EEEE d 'de' MMMM", { locale: es })}
+                                        </div>
+                                        {entry.shifts.map((s, idx) => (
+                                            <div key={s.id} style={{ fontSize: '0.75rem', marginBottom: '2px' }}>
+                                                Turno {idx + 1}: {format(new Date(s.entryTime), 'HH:mm')}
+                                                {s.exitTime ? ` - ${format(new Date(s.exitTime), 'HH:mm')}` : ' - ...'}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </>
                             )}
                         </div>
                     );
